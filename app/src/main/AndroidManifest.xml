@@ -42,7 +42,6 @@
             android:banner="@mipmap/ic_leanback_banner"
             android:configChanges="orientation|screenLayout|screenSize|smallestScreenSize"
             android:exported="true"
-            android:hardwareAccelerated="false"
             android:launchMode="singleTask"
             android:theme="@style/AppTheme.Splash"
             android:windowSoftInputMode="adjustResize|stateAlwaysHidden">

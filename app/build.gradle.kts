@@ -165,6 +165,7 @@ android {
         }
         debug {
             applicationIdSuffix = ".debug"
+            isDebuggable = einkBuildNumber == null
             versionNameSuffix = einkBuildNumber?.let { ".$it" }
         }
         create("benchmarkRelease") {
