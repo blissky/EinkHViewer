@@ -39,10 +39,32 @@ jobs:
           cache-read-only: ${{ github.event_name == 'pull_request' || github.ref != 'refs/heads/main' }}
       - name: Test and build EinkHViewer
         run: bash ./gradlew :app:testDebugUnitTest :app:assembleDebug -PeinkBuildNumber="$GITHUB_RUN_NUMBER" --console=plain --no-daemon
+      - name: Sign and verify main APKs
+        id: signing
+        if: github.repository == 'blissky/EinkHViewer' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.EINK_DEBUG_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.EINK_DEBUG_STORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          store=$(mktemp "$RUNNER_TEMP/eink-debug.XXXXXXXX")
+          trap 'rm -f "$store"' EXIT
+          printf '%s' "${KEYSTORE_BASE64:?Missing debug keystore}" | tr -d '\r\n' | base64 --decode > "$store"
+          unset KEYSTORE_BASE64
+          export STORE_PASSWORD="$(printf '%s' "${STORE_PASSWORD:?Missing debug password}" | tr -d '\r\n')"
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
+          expected=2379c55cab3774326ce169488143d739c87c9a5b4e9958ab681f0787b36c1955
+          for apk in app/build/outputs/apk/debug/*.apk; do
+            "$signer" sign --ks "$store" --ks-key-alias eink-debug --ks-pass env:STORE_PASSWORD --v4-signing-enabled false "$apk"
+            actual=$("$signer" verify --print-certs "$apk" | awk '/certificate SHA-256 digest:/ {print $NF}')
+            [[ "$actual" == "$expected" ]] || { echo "::error::Unexpected APK signer"; exit 1; }
+          done
       - name: Upload debug APKs
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: EinkHViewer-debug-${{ github.run_number }}-${{ github.sha }}
+          name: EinkHViewer-${{ steps.signing.outcome == 'success' && 'debug' || 'test-only' }}-${{ github.run_number }}-${{ github.sha }}
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14

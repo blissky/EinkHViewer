@@ -81,6 +81,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -181,6 +182,19 @@ class MainActivity : AppCompatActivity() {
             onDispose {
                 shareUrl = null
             }
+        }
+    }
+
+    private var windowNeedsRefresh = false
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus) {
+            windowNeedsRefresh = true
+        } else if (windowNeedsRefresh) {
+            windowNeedsRefresh = false
+            window.attributes = window.attributes
+            window.decorView.postInvalidateOnAnimation()
         }
     }
 
@@ -433,7 +447,7 @@ class MainActivity : AppCompatActivity() {
                     ) {
                         MutableSideSheet(
                             drawerState = sideSheetState,
-                            modifier = Modifier,
+                            modifier = Modifier.graphicsLayer(),
                             enabled = drawerEnabled,
                         ) {
                             SharedTransitionLayout {
