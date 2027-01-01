@@ -32,6 +32,7 @@ EinkHViewer 是基于 [EhViewer](https://github.com/ZhanZiyuan/EhViewer) 的 And
 - [Coil](https://coil-kt.github.io/coil/)
 - [Compose Destinations](https://composedestinations.rafaelcosta.xyz/)
 - [libarchive](https://www.libarchive.org/)
+- [KOReader](https://github.com/koreader/koreader)
 
 # License
 
@@ -41,6 +42,7 @@ Copyright 2020-2022 NekoInverter
 Copyright 2022-2023 Tarsin Norbin
 Copyright 2023-2026 Foolbar
 Copyright 2026-2027 ZhanZiyuan
+Copyright 2027 blissky
 
 EhViewer is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
 
