@@ -14,6 +14,7 @@ plugins {
 
 val releaseVersion = "1.15.17"
 val einkBuildNumber = providers.gradleProperty("einkBuildNumber").orNull?.toInt()
+val einkReleaseVersion = providers.gradleProperty("einkReleaseVersion").orNull
 
 val supportedAbis = arrayOf("arm64-v8a", "x86_64", "armeabi-v7a")
 val releaseAbi = providers.gradleProperty("releaseAbi").orNull
@@ -79,7 +80,7 @@ android {
     }.standardOutput.asText.get().trim().removePrefix("https://github.com/").removePrefix("git@github.com:")
         .removeSuffix(".git")
 
-    val snapshot = !hasProperty("release")
+    val snapshot = !hasProperty("release") && einkReleaseVersion == null
 
     defaultConfig {
         applicationId = "com.blissky.einkhviewer"
@@ -88,7 +89,7 @@ android {
         versionName = if (snapshot) {
             "$releaseVersion-SNAPSHOT"
         } else {
-            releaseVersion
+            einkReleaseVersion ?: releaseVersion
         }
         buildConfigField("boolean", "SNAPSHOT", "$snapshot")
         buildConfigField("String", "RAW_VERSION_NAME", "\"$versionName\"")

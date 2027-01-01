@@ -6,11 +6,11 @@ EinkHViewer 是基于 [EhViewer](https://github.com/ZhanZiyuan/EhViewer) 的 And
 
 项目正在开发中。当前由系统管理面板刷新，厂商局刷、全刷及功耗表现仍需真机验证。阅读和刷新策略参考 [KOReader](https://github.com/koreader/koreader)。
 
-## 获取测试包
+## 下载安装
 
-登录 GitHub，打开 [CI 构建记录](https://github.com/blissky/EinkHViewer/actions/workflows/ci.yml)，选择本仓库 `main` 分支成功的构建，在 **Artifacts** 下载 `EinkHViewer-debug-<提交号>` 并解压。多数新设备使用 `arm64-v8a`，不确定架构时选择 `universal`。
+在 [Releases](https://github.com/blissky/EinkHViewer/releases) 的 **Assets** 中下载正式版 APK。多数新设备使用 `arm64-v8a`，不确定架构时选择 `universal`。
 
-测试包使用调试签名，不保证跨构建覆盖安装。卸载前请备份数据。
+如需测试包，登录 GitHub，打开 [CI 构建记录](https://github.com/blissky/EinkHViewer/actions/workflows/ci.yml)，选择 `main` 分支成功的构建，在 **Artifacts** 下载 `EinkHViewer-debug-<运行序号>-<提交号>` 并解压。主分支测试包和正式版使用相同包名与签名，覆盖安装时请选择版本代码更高的构建。
 
 ## 文档
 

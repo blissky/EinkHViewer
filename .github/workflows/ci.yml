@@ -3,28 +3,62 @@ name: CI
 on:
   push:
     branches: ['**']
+    tags: ['v*.*.*']
   pull_request:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: '从 main 发布正式版，例如 v1.15.18。留空仅构建测试包'
+        required: false
+        type: string
 
 permissions:
   contents: read
   actions: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.workflow }}-${{ inputs.release_tag || github.ref }}
+  cancel-in-progress: ${{ inputs.release_tag == '' && github.ref_type != 'tag' }}
 
 jobs:
   eink-debug:
     if: github.repository != 'ZhanZiyuan/EhViewer'
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    outputs:
+      tag: ${{ steps.plan.outputs.tag }}
+      artifact: ${{ steps.upload.outputs.artifact-id }}
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+          fetch-depth: ${{ github.ref_type == 'tag' && '0' || '1' }}
+      - name: Select APK variant
+        id: plan
+        env:
+          REQUESTED_TAG: ${{ inputs.release_tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag=""
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/tags/* ]]; then
+            tag="$GITHUB_REF_NAME"
+            git merge-base --is-ancestor HEAD origin/main || { echo "::error::Tag must point to a commit on main"; exit 1; }
+          elif [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && -n "$REQUESTED_TAG" ]]; then
+            [[ "$GITHUB_REF" == refs/heads/main ]] || { echo "::error::Select main to publish"; exit 1; }
+            tag="$REQUESTED_TAG"
+          fi
+          if [[ -n "$tag" ]]; then
+            [[ "$GITHUB_REPOSITORY" == blissky/EinkHViewer && "$tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || {
+              echo "::error::Expected vMAJOR.MINOR.PATCH in blissky/EinkHViewer"; exit 1;
+            }
+            echo "tag=$tag" >> "$GITHUB_OUTPUT"
+            echo "variant=release" >> "$GITHUB_OUTPUT"
+          else
+            echo "variant=debug" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
         with:
           distribution: temurin
@@ -38,12 +72,22 @@ jobs:
           validate-wrappers: true
           cache-read-only: ${{ github.event_name == 'pull_request' || github.ref != 'refs/heads/main' }}
       - name: Test and build EinkHViewer
-        run: bash ./gradlew :app:testDebugUnitTest :app:assembleDebug -PeinkBuildNumber="$GITHUB_RUN_NUMBER" --console=plain --no-daemon
-      - name: Sign and verify main APKs
+        env:
+          RELEASE_TAG: ${{ steps.plan.outputs.tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          build=(:app:assembleDebug)
+          if [[ -n "$RELEASE_TAG" ]]; then
+            build=(:app:assembleRelease "-PeinkReleaseVersion=${RELEASE_TAG#v}")
+          fi
+          bash ./gradlew :app:testDebugUnitTest "${build[@]}" -PeinkBuildNumber="$GITHUB_RUN_NUMBER" --console=plain --no-daemon
+      - name: Sign and verify APKs
         id: signing
-        if: github.repository == 'blissky/EinkHViewer' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        if: github.repository == 'blissky/EinkHViewer' && github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || steps.plan.outputs.tag != '')
         shell: bash
         env:
+          VARIANT: ${{ steps.plan.outputs.variant }}
           KEYSTORE_BASE64: ${{ secrets.EINK_DEBUG_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.EINK_DEBUG_STORE_PASSWORD }}
         run: |
@@ -56,18 +100,77 @@ jobs:
           export STORE_PASSWORD="$(printf '%s' "${STORE_PASSWORD:?Missing debug password}" | tr -d '\r\n')"
           signer=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
           expected=2379c55cab3774326ce169488143d739c87c9a5b4e9958ab681f0787b36c1955
-          for apk in app/build/outputs/apk/debug/*.apk; do
+          for apk in app/build/outputs/apk/"$VARIANT"/*.apk; do
             "$signer" sign --ks "$store" --ks-key-alias eink-debug --ks-pass env:STORE_PASSWORD --v4-signing-enabled false "$apk"
             actual=$("$signer" verify --print-certs "$apk" | awk '/certificate SHA-256 digest:/ {print $NF}')
             [[ "$actual" == "$expected" ]] || { echo "::error::Unexpected APK signer"; exit 1; }
           done
-      - name: Upload debug APKs
+      - name: Prepare release attachments
+        if: steps.plan.outputs.tag != ''
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ steps.plan.outputs.tag }}
+        run: |
+          set -euo pipefail
+          directory=app/build/outputs/apk/release
+          mkdir release-apks
+          for abi in arm64-v8a armeabi-v7a x86_64 universal; do
+            file=$(jq -er --arg abi "$abi" --arg version "${RELEASE_TAG#v}" --argjson code "$((180081 + GITHUB_RUN_NUMBER))" '
+              select(.applicationId == "com.blissky.einkhviewer" and (.elements | length) == 4)
+              | [.elements[] | select(.versionName == $version and .versionCode == $code)
+                | select((.filters[0].value // "universal") == $abi) | .outputFile]
+              | select(length == 1) | .[0]' "$directory/output-metadata.json")
+            [[ "$file" =~ ^[a-zA-Z0-9._-]+\.apk$ ]]
+            cp "$directory/$file" "release-apks/EinkHViewer-${RELEASE_TAG#v}-$abi.apk"
+          done
+      - name: Upload APKs
+        id: upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: EinkHViewer-${{ steps.signing.outcome == 'success' && 'debug' || 'test-only' }}-${{ github.run_number }}-${{ github.sha }}
-          path: app/build/outputs/apk/debug/*.apk
+          name: EinkHViewer-${{ steps.plan.outputs.tag || (steps.signing.outcome == 'success' && 'debug' || 'test-only') }}-${{ github.run_number }}-${{ github.sha }}
+          path: ${{ steps.plan.outputs.tag && 'release-apks/*.apk' || 'app/build/outputs/apk/debug/*.apk' }}
           if-no-files-found: error
           retention-days: 14
+
+  publish-eink:
+    needs: eink-debug
+    if: github.repository == 'blissky/EinkHViewer' && needs.eink-debug.outputs.tag != '' && github.event_name != 'pull_request'
+    concurrency: eink-release-${{ needs.eink-debug.outputs.tag }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          artifact-ids: ${{ needs.eink-debug.outputs.artifact }}
+          merge-multiple: true
+          path: apks
+      - name: Publish signed APKs
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ needs.eink-debug.outputs.tag }}
+        run: |
+          set -euo pipefail
+          files=()
+          for abi in arm64-v8a armeabi-v7a x86_64 universal; do
+            file="apks/EinkHViewer-${RELEASE_TAG#v}-$abi.apk"
+            [[ -s "$file" ]]
+            files+=("$file")
+          done
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            if ! gh api "repos/$GH_REPO/git/ref/tags/$RELEASE_TAG" --silent 2>ref-error; then
+              grep -q '(HTTP 404)' ref-error || { cat ref-error; exit 1; }
+              gh api --method POST "repos/$GH_REPO/git/refs" -f "ref=refs/tags/$RELEASE_TAG" -f "sha=$GITHUB_SHA" --silent
+            fi
+          fi
+          target=$(gh api "repos/$GH_REPO/git/ref/tags/$RELEASE_TAG" --jq '.object.sha')
+          if [[ "$target" != "$GITHUB_SHA" ]]; then
+            target=$(gh api "repos/$GH_REPO/git/tags/$target" --jq '.object.sha')
+          fi
+          [[ "$target" == "$GITHUB_SHA" ]] || { echo "::error::Tag no longer matches the build"; exit 1; }
+          gh release create "$RELEASE_TAG" --verify-tag --target "$GITHUB_SHA" --title "EinkHViewer $RELEASE_TAG" --generate-notes "${files[@]}"
 
   android:
     if: github.repository == 'ZhanZiyuan/EhViewer'
