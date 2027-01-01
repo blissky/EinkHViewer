@@ -82,7 +82,7 @@ android {
     val snapshot = !hasProperty("release")
 
     defaultConfig {
-        applicationId = "moe.tarsin.ehviewer"
+        applicationId = "com.blissky.einkhviewer"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         versionCode = 180081 + (einkBuildNumber ?: 0)
         versionName = if (snapshot) {
@@ -164,7 +164,6 @@ android {
             signingConfig = signConfig
         }
         debug {
-            applicationIdSuffix = ".debug"
             isDebuggable = einkBuildNumber == null
             versionNameSuffix = einkBuildNumber?.let { ".$it" }
         }

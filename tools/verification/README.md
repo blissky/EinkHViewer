@@ -16,7 +16,7 @@ tools/verification/build/install/verification/bin/verification release-input-tes
 ```
 
 Build Debug, androidTest, Release and benchmark outputs before the artifact
-checks. `apks` also accepts `--debug --application-id moe.tarsin.ehviewer.debug`
+checks. `apks` also accepts `--debug --application-id com.blissky.einkhviewer`
 and an optional `--version-code`. It verifies actual manifests, signatures,
 certificate continuity, ABI/JNI exports, ELF LOAD alignment and ZIP alignment.
 The release integration tests reject mismatched versions, missing/extra APKs and

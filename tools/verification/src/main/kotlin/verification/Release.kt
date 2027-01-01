@@ -36,7 +36,7 @@ fun versionFromTag(tag: String): String {
 
 fun attachmentPlan(metadata: Map<String, Any?>, tag: String, expectedAbis: Set<String> = abis.keys + "universal"): List<Pair<ApkInput, String>> {
     val version = versionFromTag(tag)
-    val inputs = apkInputs(metadata, "moe.tarsin.ehviewer", expectedAbis)
+    val inputs = apkInputs(metadata, "com.blissky.einkhviewer", expectedAbis)
     require(inputs.all { it.version == version }) { "Release tag and packaged versionName differ" }
     return inputs.map { it to "EhViewer-$version-${it.abi}.apk" }.sortedBy { it.second }
 }
@@ -165,7 +165,7 @@ fun combineRelease(parts: Path, tools: AndroidTools, output: Path, tag: String):
     val metadata = architectures.associateWith { readJson(parts.resolve("release-part-$it/output-metadata.json")) }
     val elements = architectures.map { abi ->
         val part = parts.resolve("release-part-$abi")
-        val input = apkInputs(metadata.getValue(abi), "moe.tarsin.ehviewer", setOf(abi)).single()
+        val input = apkInputs(metadata.getValue(abi), "com.blissky.einkhviewer", setOf(abi)).single()
         val attachment = attachments.single { it["abi"] == abi }
         require(input.file == attachment["name"] && input.code == manifests.getValue(abi)["versionCode"] && input.version == versionFromTag(tag)) { "Matrix APK metadata differs" }
         val apk = part.resolve("apks/${input.file}")
@@ -206,7 +206,7 @@ fun combineRelease(parts: Path, tools: AndroidTools, output: Path, tag: String):
 fun releaseInputTests(tools: AndroidTools): List<Map<String, Any?>> {
     val original = root.resolve("app/build/outputs/apk/release")
     val metadata = readJson(original.resolve("output-metadata.json"))
-    val inputs = apkInputs(metadata, "moe.tarsin.ehviewer")
+    val inputs = apkInputs(metadata, "com.blissky.einkhviewer")
     return listOf("version-mismatch", "missing-apk", "extra-apk", "tampered-signature").map { scenario ->
         temporary { temp ->
             val directory = temp.resolve("inputs").createDirectory()
