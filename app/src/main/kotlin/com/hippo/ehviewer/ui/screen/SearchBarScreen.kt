@@ -236,12 +236,13 @@ fun SearchBarScreen(
         // Workaround for can't exit SearchBar due to refocus in non-touch mode
         Box(Modifier.size(1.dp).focusable())
         val fieldWidth = (maxWidth - SearchBarHorizontalPadding * 2).coerceAtMost(M3SearchBarMaxWidth)
+        val statusBarInsets = WindowInsets.statusBars.only(WindowInsetsSides.Top)
         Surface(
             modifier = Modifier.align(Alignment.TopCenter)
                 .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
                 .thenIf(!expanded) {
                     offset { IntOffset(0, searchBarOffsetY()) }
-                        .windowInsetsPadding(WindowInsets.statusBars.only(WindowInsetsSides.Top))
+                        .windowInsetsPadding(statusBarInsets)
                         .padding(vertical = 8.dp).widthIn(max = fieldWidth)
                 }
                 .thenIf(expanded) { fillMaxSize() },
@@ -250,7 +251,7 @@ fun SearchBarScreen(
         ) {
             Column(
                 modifier = Modifier.thenIf(expanded) {
-                    windowInsetsPadding(WindowInsets.statusBars.only(WindowInsetsSides.Top)).padding(top = 8.dp)
+                    windowInsetsPadding(statusBarInsets).padding(top = 8.dp)
                 },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
