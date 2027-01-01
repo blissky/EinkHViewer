@@ -206,6 +206,13 @@ class ArchiveReaderIntegrationTest {
                                 try {
                                     val expected = if (index == 2) 1 else 16
                                     assertEquals(expected, image.intrinsicSize.width)
+                                    if (index == 0) {
+                                        val decoded = (image.innerImage as coil3.BitmapImage).bitmap
+                                        val frame = android.graphics.Bitmap.createBitmap(16, 16, android.graphics.Bitmap.Config.ARGB_8888)
+                                        android.graphics.Canvas(frame).drawBitmap(decoded, 0f, 0f, null)
+                                        assertEquals(android.graphics.Color.RED, frame.getPixel(8, 8))
+                                        frame.recycle()
+                                    }
                                     assertEquals(expected, image.intrinsicSize.height)
                                 } finally {
                                     image.unpin()

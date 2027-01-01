@@ -36,7 +36,7 @@ import coil3.network.ConnectivityChecker
 import coil3.network.ktor3.KtorNetworkFetcherFactory
 import coil3.request.ErrorResult
 import coil3.request.ImageRequest
-import coil3.request.allowRgb565
+import coil3.request.allowHardware
 import coil3.request.crossfade
 import coil3.serviceLoaderEnabled
 import coil3.util.DebugLogger
@@ -53,7 +53,6 @@ import com.hippo.ehviewer.coil.AnimatedWebPDecoder
 import com.hippo.ehviewer.coil.CropBorderInterceptor
 import com.hippo.ehviewer.coil.DetectBorderInterceptor
 import com.hippo.ehviewer.coil.DownloadThumbInterceptor
-import com.hippo.ehviewer.coil.HardwareBitmapInterceptor
 import com.hippo.ehviewer.coil.MapExtraInfoInterceptor
 import com.hippo.ehviewer.coil.MergeInterceptor
 import com.hippo.ehviewer.coil.QrCodeInterceptor
@@ -187,6 +186,7 @@ class EhApplication : Application(), SingletonImageLoader.Factory {
     }
 
     override fun newImageLoader(context: Context) = context.imageLoader {
+        allowHardware(false)
         interceptorCoroutineContext(Dispatchers.Default)
         components {
             serviceLoaderEnabled(false)
@@ -198,7 +198,6 @@ class EhApplication : Application(), SingletonImageLoader.Factory {
             )
             add(MergeInterceptor)
             add(DownloadThumbInterceptor)
-            add(HardwareBitmapInterceptor)
             add(CropBorderInterceptor)
             add(DetectBorderInterceptor)
             add(QrCodeInterceptor)

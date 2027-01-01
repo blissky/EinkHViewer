@@ -207,13 +207,6 @@ fun AnimatedVisibilityScope.AdvancedScreen(navigator: DestinationsNavigator) = S
                     }
                 }
             }
-            IntSliderPreference(
-                maxValue = 16384,
-                step = 3,
-                title = stringResource(id = R.string.settings_advanced_hardware_bitmap_threshold),
-                summary = stringResource(id = R.string.settings_advanced_hardware_bitmap_threshold_summary),
-                state = Settings.hardwareBitmapThreshold.asMutableState(),
-            )
             SwitchPreference(
                 title = stringResource(id = R.string.preload_thumb_aggressively),
                 state = Settings.preloadThumbAggressively.asMutableState(),

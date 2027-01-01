@@ -31,7 +31,6 @@ import coil3.Image as CoilImage
 import coil3.request.CachePolicy
 import coil3.request.ErrorResult
 import coil3.request.SuccessResult
-import coil3.request.allowHardware
 import coil3.request.maxBitmapSize
 import coil3.size.Precision
 import coil3.size.Scale
@@ -45,7 +44,6 @@ import com.hippo.ehviewer.Settings
 import com.hippo.ehviewer.coil.AnimatedWebPDrawable
 import com.hippo.ehviewer.coil.BitmapImageWithExtraInfo
 import com.hippo.ehviewer.coil.detectQrCode
-import com.hippo.ehviewer.coil.hardwareThreshold
 import com.hippo.ehviewer.coil.maybeCropBorder
 import com.hippo.ehviewer.jni.isGif
 import com.hippo.ehviewer.jni.mmap
@@ -106,12 +104,7 @@ class Image private constructor(image: CoilImage, private val src: ImageSource) 
                     scale(Scale.FILL)
                     precision(Precision.INEXACT)
                     maxBitmapSize(Size(MAX_DECODE_EDGE, MAX_DECODE_EDGE))
-                    val threshold = Settings.hardwareBitmapThreshold.value
-                    val crop = Settings.cropBorder.value
-                    // Direct hardware decode avoids a full copy only when no CPU inspection is needed.
-                    allowHardware(isAtLeastP && !crop && !checkExtraneousAds && threshold >= MAX_DECODE_EDGE)
-                    hardwareThreshold(threshold)
-                    maybeCropBorder(crop)
+                    maybeCropBorder(Settings.cropBorder.value)
                     detectQrCode(checkExtraneousAds)
                     memoryCachePolicy(CachePolicy.DISABLED)
                 }

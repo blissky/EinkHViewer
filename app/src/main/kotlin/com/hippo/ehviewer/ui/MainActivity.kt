@@ -185,19 +185,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private var windowNeedsRefresh = false
-
-    override fun onWindowFocusChanged(hasFocus: Boolean) {
-        super.onWindowFocusChanged(hasFocus)
-        if (!hasFocus) {
-            windowNeedsRefresh = true
-        } else if (windowNeedsRefresh) {
-            windowNeedsRefresh = false
-            window.attributes = window.attributes
-            window.decorView.postInvalidateOnAnimation()
-        }
-    }
-
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         intentChannel.trySend(intent)
