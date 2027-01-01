@@ -14,7 +14,8 @@
 代码进入仓库后，[CI](../.github/workflows/ci.yml) 在分支推送、拉取请求或手动触发时运行。手动构建从 **Actions → CI → Run workflow** 选择目标分支，工作流文件需已存在于默认分支。
 
 - `eink-debug` 使用仓库指定的 Java、Gradle、Rust 和 Android 构建配置，依次执行 `:app:testDebugUnitTest` 和 `:app:assembleDebug`。无需配置上游签名密钥。
-- 在成功运行的 **Artifacts** 中下载 `EinkHViewer-debug-<提交号>`，保留 14 天。默认构建包含 `arm64-v8a`、`armeabi-v7a`、`x86_64` 和通用包。仅从可信分支下载。
+- 在成功运行的 **Artifacts** 中下载 `EinkHViewer-debug-<运行序号>-<提交号>`，保留 14 天。默认构建包含 `arm64-v8a`、`armeabi-v7a`、`x86_64` 和通用包。仅从可信分支下载。
+- 调试版使用 CI 工作流的运行序号。以第 42 次运行为例，版本名为 `1.15.17-SNAPSHOT.42`，版本代码为 `180123`。重新运行同一次构建沿用原序号。失败、取消或其他分支的构建也会占用序号。
 - 本仓库跳过上游签名快照、正式发布、定期基准配置生成和自动锁帖任务。调试包使用 Android 默认调试签名，应用 ID 为 `moe.tarsin.ehviewer.debug`。签名变化可能导致覆盖安装失败。
 - 此流程未覆盖仪器测试、正式签名及硬件验收。仪器测试使用上游历史提交 `8fdfb6c5550fab506759a5587b1c8ee4050f507e` 中的归档样本，新仓库没有该提交，启用前需单独恢复样本来源。
 

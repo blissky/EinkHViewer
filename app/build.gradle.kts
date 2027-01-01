@@ -13,6 +13,7 @@ plugins {
 }
 
 val releaseVersion = "1.15.17"
+val einkBuildNumber = providers.gradleProperty("einkBuildNumber").orNull?.toInt()
 
 val supportedAbis = arrayOf("arm64-v8a", "x86_64", "armeabi-v7a")
 val releaseAbi = providers.gradleProperty("releaseAbi").orNull
@@ -83,7 +84,7 @@ android {
     defaultConfig {
         applicationId = "moe.tarsin.ehviewer"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        versionCode = 180081
+        versionCode = 180081 + (einkBuildNumber ?: 0)
         versionName = if (snapshot) {
             "$releaseVersion-SNAPSHOT"
         } else {
@@ -164,6 +165,7 @@ android {
         }
         debug {
             applicationIdSuffix = ".debug"
+            versionNameSuffix = einkBuildNumber?.let { ".$it" }
         }
         create("benchmarkRelease") {
             initWith(buildTypes.getByName("release"))

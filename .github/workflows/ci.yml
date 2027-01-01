@@ -38,11 +38,11 @@ jobs:
           validate-wrappers: true
           cache-read-only: ${{ github.event_name == 'pull_request' || github.ref != 'refs/heads/main' }}
       - name: Test and build EinkHViewer
-        run: bash ./gradlew :app:testDebugUnitTest :app:assembleDebug --console=plain --no-daemon
+        run: bash ./gradlew :app:testDebugUnitTest :app:assembleDebug -PeinkBuildNumber="$GITHUB_RUN_NUMBER" --console=plain --no-daemon
       - name: Upload debug APKs
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: EinkHViewer-debug-${{ github.sha }}
+          name: EinkHViewer-debug-${{ github.run_number }}-${{ github.sha }}
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
