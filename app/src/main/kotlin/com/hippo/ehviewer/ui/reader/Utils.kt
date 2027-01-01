@@ -4,7 +4,6 @@ import android.app.Activity
 import android.view.WindowManager
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
@@ -59,20 +58,6 @@ fun ContentScale.Companion.fromPreferences(value: Int, srcSize: Size, dstSize: S
     5 -> FixedScale(1 / Inside.computeScaleFactor(srcSize, dstSize).scaleX)
     6 -> if (srcSize.width > srcSize.height) FillHeight else FillWidth
     else -> Fit
-}
-
-suspend fun PagerState.moveToPrevious() {
-    val target = currentPage - 1
-    if (target >= 0) {
-        scrollToPage(target)
-    }
-}
-
-suspend fun PagerState.moveToNext() {
-    val target = currentPage + 1
-    if (target < pageCount) {
-        scrollToPage(target)
-    }
 }
 
 suspend fun LazyListState.scrollUp() {

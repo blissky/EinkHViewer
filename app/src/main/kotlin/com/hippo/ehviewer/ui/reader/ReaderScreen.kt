@@ -37,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -46,9 +47,12 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.res.colorResource
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import arrow.core.Either
 import arrow.core.Either.Companion.catch
 import arrow.core.raise.ensure
@@ -92,12 +96,15 @@ import eu.kanade.tachiyomi.ui.reader.ReaderContentOverlay
 import eu.kanade.tachiyomi.ui.reader.ReaderPageSheetMeta
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingModeType
 import kotlin.coroutines.resume
+import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 import moe.tarsin.string
 import okio.Path.Companion.toPath
@@ -219,13 +226,43 @@ fun ReaderScreen(pageLoader: PageLoader, info: BaseGalleryInfo?) {
     val syncState = rememberSliderPagerDoubleSyncState(lazyListState, pagerState, pageLoader)
     var appbarVisible by remember { mutableStateOf(false) }
     val isWebtoon by rememberUpdatedState(ReadingModeType.isWebtoon(readingMode))
+    val turnScope = rememberCoroutineScope()
+    var waitingForPage by remember(pageLoader, readingMode) { mutableStateOf(false) }
+    val turns = remember(pageLoader, pagerState, readingMode) {
+        PageTurns(
+            scope = turnScope,
+            pageCount = pageLoader.size,
+            prepare = { index ->
+                val status = pageLoader.pages[index].statusFlow
+                if (status.value == PageStatus.Queued && abs(index - pagerState.currentPage) > 1) {
+                    pageLoader.request(index)
+                }
+                suspend fun awaitFrame() = status.first { it != PageStatus.Queued && it !is PageStatus.Loading }
+                if (withTimeoutOrNull(350) { awaitFrame() } == null) {
+                    waitingForPage = true
+                    try {
+                        if (status.value == PageStatus.Queued) pageLoader.request(index)
+                        awaitFrame()
+                    } finally {
+                        waitingForPage = false
+                    }
+                }
+            },
+            display = { pagerState.scrollToPage(it) },
+        )
+    }
+    LifecycleResumeEffect(turns) {
+        onPauseOrDispose { turns.cancel() }
+    }
     val focusRequester = remember { FocusRequester() }
     Box(
-        Modifier.keyEventHandler(
+        Modifier.fillMaxSize().graphicsLayer {
+            compositingStrategy = CompositingStrategy.Offscreen
+        }.keyEventHandler(
             volumeKeysEnabled = { volumeKeysEnabled && !appbarVisible },
             volumeKeysInverted = { volumeKeysInverted },
-            movePrevious = { launch { if (isWebtoon) lazyListState.scrollUp() else pagerState.moveToPrevious() } },
-            moveNext = { launch { if (isWebtoon) lazyListState.scrollDown() else pagerState.moveToNext() } },
+            movePrevious = { if (isWebtoon) launch { lazyListState.scrollUp() } else turns.move(pagerState.currentPage, -1) },
+            moveNext = { if (isWebtoon) launch { lazyListState.scrollDown() } else turns.move(pagerState.currentPage, 1) },
         ).focusRequester(focusRequester).focusable().thenIf(keepScreenOn) { keepScreenOn() },
     ) {
         LaunchedEffect(Unit) {
@@ -285,6 +322,7 @@ fun ReaderScreen(pageLoader: PageLoader, info: BaseGalleryInfo?) {
             }
             GalleryPager(
                 type = readingMode,
+                onPageTurn = { turns.move(pagerState.currentPage, it) },
                 pagerState = pagerState,
                 lazyListState = lazyListState,
                 pageLoader = pageLoader,
@@ -331,11 +369,14 @@ fun ReaderScreen(pageLoader: PageLoader, info: BaseGalleryInfo?) {
         if (showPageNumber && !appbarVisible) {
             CompositionLocalProvider(LocalTextStyle provides MaterialTheme.typography.bodySmall) {
                 PageIndicatorText(
-                    currentPage = syncState.sliderValue,
+                    currentPage = if (isWebtoon) syncState.sliderValue else pagerState.currentPage + 1,
                     totalPages = pageLoader.size,
                     modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding(),
                 )
             }
+        }
+        if (waitingForPage) {
+            StaticLoading(Modifier.align(Alignment.Center).background(MaterialTheme.colorScheme.surface))
         }
         ReaderAppBars(
             visible = appbarVisible,
@@ -344,7 +385,9 @@ fun ReaderScreen(pageLoader: PageLoader, info: BaseGalleryInfo?) {
             showSeekBar = showSeekbar,
             currentPage = syncState.sliderValue,
             totalPages = pageLoader.size,
-            onSliderValueChange = { page -> launch { syncState.scrollTo(isWebtoon, page) } },
+            onSliderValueChange = { page ->
+                if (isWebtoon) launch { syncState.scrollTo(true, page) } else turns.jump(pagerState.currentPage, page - 1)
+            },
             onClickSettings = {
                 launch {
                     dialog { cont ->

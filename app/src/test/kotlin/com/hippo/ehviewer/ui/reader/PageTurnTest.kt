@@ -1,9 +1,74 @@
 package com.hippo.ehviewer.ui.reader
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class PageTurnTest {
+    @Test
+    fun keepsCurrentPageUntilTargetIsReady() = runBlocking {
+        val ready = CompletableDeferred<Unit>()
+        val displayed = mutableListOf(0)
+        val turns = PageTurns(this, 4, { ready.await() }, { displayed.add(it) })
+        turns.move(0, 1)
+        yield()
+        assertEquals(listOf(0), displayed)
+        ready.complete(Unit)
+        coroutineContext.job.children.toList().joinAll()
+        assertEquals(listOf(0, 1), displayed)
+    }
+
+    @Test
+    fun rapidTurnsOnlyShowLatestTargetAndRespectBounds() = runBlocking {
+        val displayed = mutableListOf<Int>()
+        val turns = PageTurns(this, 3, { yield() }, { displayed.add(it) })
+        turns.move(0, -1)
+        turns.move(0, 1)
+        turns.move(0, 1)
+        turns.move(0, 1)
+        coroutineContext.job.children.toList().joinAll()
+        assertEquals(listOf(2), displayed)
+    }
+
+    @Test
+    fun turningBackCancelsPendingPage() = runBlocking {
+        val displayed = mutableListOf<Int>()
+        val turns = PageTurns(this, 3, { yield() }, { displayed.add(it) })
+        turns.move(0, 1)
+        turns.move(0, -1)
+        coroutineContext.job.children.toList().joinAll()
+        assertEquals(emptyList<Int>(), displayed)
+    }
+
+    @Test
+    fun slowPageKeepsPreviousFrameUntilReady() = runBlocking {
+        val displayed = mutableListOf(0)
+        val ready = CompletableDeferred<Unit>()
+        val turns = PageTurns(this, 4, { ready.await() }, { displayed.add(it) })
+        turns.jump(0, 3)
+        delay(400)
+        assertEquals(listOf(0), displayed)
+        ready.complete(Unit)
+        coroutineContext.job.children.toList().joinAll()
+        assertEquals(listOf(0, 3), displayed)
+    }
+
+    @Test
+    fun exitCancelsPendingTurn() = runBlocking {
+        val displayed = mutableListOf<Int>()
+        val turns = PageTurns(this, 4, { CompletableDeferred<Unit>().await() }, { displayed.add(it) })
+        turns.jump(0, 3)
+        yield()
+        turns.cancel()
+        coroutineContext.job.children.toList().joinAll()
+        assertEquals(emptyList<Int>(), displayed)
+    }
+
     @Test
     fun horizontalSwipeRespectsReadingDirection() {
         assertEquals(1, swipePageDelta(-80f, 5f, false, false, 40f))

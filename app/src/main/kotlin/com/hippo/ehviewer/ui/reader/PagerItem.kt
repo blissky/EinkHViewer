@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -26,7 +27,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
-import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.res.stringResource
@@ -52,7 +52,6 @@ import com.hippo.ehviewer.gallery.statusObserved
 import com.hippo.ehviewer.image.Image
 import com.hippo.ehviewer.ui.StaticLoading
 import com.hippo.ehviewer.util.AdsPlaceholderFile
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 
@@ -103,20 +102,8 @@ fun PagerItem(
         }
         is PageStatus.Ready -> {
             val image = state.image
-            var painter by remember(image) { mutableStateOf<Painter?>(null) }
-            LaunchedEffect(image) {
-                if (image.pin()) {
-                    painter = image.toPainter()
-                    try {
-                        awaitCancellation()
-                    } finally {
-                        if (image.unpin()) {
-                            pageLoader.notifyPageWait(page.index)
-                        }
-                    }
-                }
-            }
-            painter?.let { painter ->
+            val pinned = remember(image, page) { PinnedPage(image, page) }
+            pinned.painter?.let { painter ->
                 val drawable = (painter as? DrawablePainter)?.drawable
                 val grayScale by Settings.grayScale.collectAsState()
                 val invert by Settings.invertedColors.collectAsState()
@@ -179,6 +166,27 @@ fun PagerItem(
                 }
             }
         }
+    }
+}
+
+private class PinnedPage(
+    private val image: Image,
+    private val page: Page,
+) : RememberObserver {
+    val painter = if (image.pin()) image.toPainter() else null
+
+    override fun onRemembered() {
+        if (painter == null) resetIfCurrent()
+    }
+
+    override fun onForgotten() {
+        if (painter != null && image.unpin()) resetIfCurrent()
+    }
+
+    override fun onAbandoned() = onForgotten()
+
+    private fun resetIfCurrent() {
+        page.statusFlow.compareAndSet(PageStatus.Ready(image), PageStatus.Queued)
     }
 }
 

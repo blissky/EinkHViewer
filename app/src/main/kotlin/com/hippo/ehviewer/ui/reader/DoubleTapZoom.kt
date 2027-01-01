@@ -1,5 +1,6 @@
 package com.hippo.ehviewer.ui.reader
 
+import androidx.compose.animation.core.snap
 import androidx.compose.ui.geometry.Offset
 import com.hippo.ehviewer.Settings
 import me.saket.telephoto.zoomable.DoubleClickToZoomListener
@@ -10,12 +11,13 @@ object DoubleTapZoom : DoubleClickToZoomListener {
         if (Settings.doubleTapToZoom.value) {
             val zoomFraction = state.zoomFraction ?: return // Content isn't ready yet
             if (zoomFraction > 0.05f) {
-                state.resetZoom()
+                state.resetZoom(animationSpec = snap())
             } else {
                 // Workaround for https://github.com/saket/telephoto/issues/45
                 state.zoomTo(
                     zoomFactor = state.contentTransformation.scaleMetadata.initialScale.scaleX * 2f,
                     centroid = centroid,
+                    animationSpec = snap(),
                 )
             }
         }

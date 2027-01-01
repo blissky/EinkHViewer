@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 
 @Composable
 fun GalleryPager(
+    onPageTurn: (Int) -> Unit,
     type: ReadingModeType,
     pagerState: PagerState,
     lazyListState: LazyListState,
@@ -66,14 +67,16 @@ fun GalleryPager(
     val navigator by rememberUpdatedState(regions)
     if (isPagerType) {
         val channel = remember { Channel<Float>(Channel.CONFLATED) }
+        val turn by rememberUpdatedState(onPageTurn)
         LaunchedEffect(channel) {
             channel.receiveAsFlow().collectLatest { delta ->
                 if (delta != 0f) {
-                    if (delta < 0) pagerState.moveToNext() else pagerState.moveToPrevious()
+                    turn(if (delta < 0) 1 else -1)
                 }
             }
         }
         PagerViewer(
+            onPageTurn = onPageTurn,
             pagerState = pagerState,
             isRtl = type == RIGHT_TO_LEFT,
             isVertical = type == VERTICAL,

@@ -1,5 +1,6 @@
 package com.hippo.ehviewer.ui.reader
 
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -57,6 +58,7 @@ import me.saket.telephoto.zoomable.zoomable
 
 @Composable
 fun PagerViewer(
+    onPageTurn: (Int) -> Unit,
     pagerState: PagerState,
     isRtl: Boolean,
     isVertical: Boolean,
@@ -91,6 +93,7 @@ fun PagerViewer(
                 vertical = isVertical,
                 pageLoader = pageLoader,
                 isRtl = false,
+                onPageTurn = onPageTurn,
                 scaleType = scaleType,
                 landscapeZoom = landscapeZoom,
                 alignment = alignment,
@@ -118,6 +121,7 @@ fun PagerViewer(
                 vertical = isVertical,
                 pageLoader = pageLoader,
                 isRtl = isRtl,
+                onPageTurn = onPageTurn,
                 scaleType = scaleType,
                 landscapeZoom = landscapeZoom,
                 alignment = alignment,
@@ -134,6 +138,7 @@ fun PagerViewer(
 
 @Composable
 private fun PageContainer(
+    onPageTurn: (Int) -> Unit,
     vertical: Boolean,
     page: Page,
     pageLoader: PageLoader,
@@ -188,7 +193,7 @@ private fun PageContainer(
                     val scale = ContentScale.FillHeight.computeScaleFactor(contentSize, layoutSize)
                     val targetScale = scale.scaleX.coerceAtMost(zoomableState.zoomSpec.maximum.factor)
                     val offset = alignment.align(0, layoutSize.width.toInt(), LayoutDirection.Ltr)
-                    zoomableState.zoomTo(targetScale, Offset(offset.toFloat(), 0f))
+                    zoomableState.zoomTo(targetScale, Offset(offset.toFloat(), 0f), animationSpec = snap())
                 }
             }
         }
@@ -208,50 +213,30 @@ private fun PageContainer(
                     NavigationRegion.NEXT -> {
                         val canPan = if (isRtl) panRight(distance, bounds) else panLeft(distance, bounds)
                         if (!canPan) {
-                            moveToNext()
+                            onPageTurn(1)
                         }
                     }
                     NavigationRegion.PREV -> {
                         val canPan = if (isRtl) panLeft(distance, bounds) else panRight(distance, bounds)
                         if (!canPan) {
-                            moveToPrevious()
+                            onPageTurn(-1)
                         }
                     }
                     NavigationRegion.RIGHT -> {
                         if (!panLeft(distance, bounds)) {
-                            if (isRtl) moveToPrevious() else moveToNext()
+                            onPageTurn(if (isRtl) -1 else 1)
                         }
                     }
                     NavigationRegion.LEFT -> {
                         if (!panRight(distance, bounds)) {
-                            if (isRtl) moveToNext() else moveToPrevious()
+                            onPageTurn(if (isRtl) 1 else -1)
                         }
                     }
                 }
             }
         }
     }
-    val swipe = Modifier.pointerInput(vertical, isRtl, zoomableState, pagerState) {
-        val threshold = 40.dp.toPx()
-        awaitEachGesture {
-            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-            if ((zoomableState.zoomFraction ?: 0f) > 0f) return@awaitEachGesture
-            do {
-                val event = awaitPointerEvent(PointerEventPass.Initial)
-                val change = event.changes.singleOrNull() ?: return@awaitEachGesture
-                if (change.id != down.id || (zoomableState.zoomFraction ?: 0f) > 0f) return@awaitEachGesture
-                val shift = change.position - down.position
-                val delta = swipePageDelta(shift.x, shift.y, vertical, isRtl, threshold)
-                if (delta != 0) change.consume()
-                if (!change.pressed && delta != 0) {
-                    scope.launch {
-                        if (delta > 0) pagerState.moveToNext() else pagerState.moveToPrevious()
-                    }
-                }
-            } while (change.pressed)
-        }
-    }
-    Box(modifier = Modifier.fillMaxSize().then(swipe), contentAlignment = Alignment.Center) {
+    Box(modifier = Modifier.fillMaxSize().pageSwipe(zoomableState, vertical, isRtl, onPageTurn), contentAlignment = Alignment.Center) {
         PagerItem(
             page = page,
             pageLoader = pageLoader,
@@ -269,15 +254,36 @@ private fun PageContainer(
     }
 }
 
+@Composable
+internal fun Modifier.pageSwipe(zoom: ZoomableState, vertical: Boolean, rtl: Boolean, onTurn: (Int) -> Unit): Modifier {
+    val turn by rememberUpdatedState(onTurn)
+    return pointerInput(vertical, rtl, zoom) {
+        val threshold = 40.dp.toPx()
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            if ((zoom.zoomFraction ?: 0f) > 0f) return@awaitEachGesture
+            do {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                val change = event.changes.singleOrNull() ?: return@awaitEachGesture
+                if (change.id != down.id || (zoom.zoomFraction ?: 0f) > 0f) return@awaitEachGesture
+                val shift = change.position - down.position
+                val delta = swipePageDelta(shift.x, shift.y, vertical, rtl, threshold)
+                if (delta != 0) change.consume()
+                if (!change.pressed && delta != 0) turn(delta)
+            } while (change.pressed)
+        }
+    }
+}
+
 private suspend fun ZoomableState?.panLeft(distance: Float, bounds: Rect): Boolean = if (canPan { it.right - bounds.right }) {
-    panBy(Offset(-distance, 0f))
+    panBy(Offset(-distance, 0f), animationSpec = snap())
     true
 } else {
     false
 }
 
 private suspend fun ZoomableState?.panRight(distance: Float, bounds: Rect): Boolean = if (canPan { bounds.left - it.left }) {
-    panBy(Offset(distance, 0f))
+    panBy(Offset(distance, 0f), animationSpec = snap())
     true
 } else {
     false

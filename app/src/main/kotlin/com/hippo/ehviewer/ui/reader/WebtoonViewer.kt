@@ -53,7 +53,11 @@ fun WebtoonViewer(
         }
     }.collectAsState(0.dp)
     LazyColumn(
-        modifier = modifier.zoomable(
+        modifier = modifier.pageSwipe(zoomableState, vertical = true, rtl = false) { delta ->
+            scope.launch {
+                if (delta > 0) lazyListState.scrollDown() else lazyListState.scrollUp()
+            }
+        }.zoomable(
             state = zoomableState,
             onClick = { offset ->
                 scope.launch {
@@ -79,6 +83,7 @@ fun WebtoonViewer(
             onDoubleClick = DoubleTapZoom,
         ),
         state = lazyListState,
+        userScrollEnabled = (zoomableState.zoomFraction ?: 0f) > 0f,
         contentPadding = PaddingValues(horizontal = sidePadding),
         verticalArrangement = Arrangement.spacedBy(if (withGaps) 15.dp else 0.dp),
     ) {
