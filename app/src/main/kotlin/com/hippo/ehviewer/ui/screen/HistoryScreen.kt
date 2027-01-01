@@ -61,7 +61,6 @@ import com.hippo.ehviewer.util.FavouriteStatusRouter
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
-import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
 import moe.tarsin.navigate
@@ -121,12 +120,12 @@ fun AnimatedVisibilityScope.HistoryScreen(navigator: DestinationsNavigator) = Sc
             }
         },
     ) { paddingValues ->
-        val searchBarConnection = remember {
-            val topPaddingPx = with(density) { paddingValues.calculateTopPadding().roundToPx() }
+        val topPaddingPx = with(density) { paddingValues.calculateTopPadding().roundToPx() }
+        val searchBarConnection = remember(topPaddingPx) {
             object : NestedScrollConnection {
                 override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
                     val dy = -consumed.y
-                    searchBarOffsetY = (searchBarOffsetY - dy).roundToInt().coerceIn(-topPaddingPx, 0)
+                    if (dy != 0f) searchBarOffsetY = if (dy > 0f) -topPaddingPx else 0
                     return Offset.Zero // We never consume it
                 }
             }

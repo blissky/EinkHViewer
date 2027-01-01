@@ -1,7 +1,6 @@
 package com.ehviewer.core.ui.component
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridScope
@@ -13,9 +12,7 @@ import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
-import androidx.compose.foundation.scrollbar.rememberScrollbarAdapter
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -32,26 +29,17 @@ fun FastScrollLazyVerticalGrid(
     userScrollEnabled: Boolean = true,
     content: LazyGridScope.() -> Unit,
 ) {
-    Box {
-        LazyVerticalGrid(
-            columns = columns,
-            modifier = modifier,
-            state = state,
-            contentPadding = contentPadding,
-            reverseLayout = reverseLayout,
-            verticalArrangement = verticalArrangement,
-            horizontalArrangement = horizontalArrangement,
-            userScrollEnabled = userScrollEnabled,
-            content = content,
-        )
-        VerticalScrollbar(
-            adapter = rememberScrollbarAdapter(state),
-            isScrollInProgress = state.isScrollInProgress,
-            modifier = Modifier.align(Alignment.TopEnd),
-            contentPadding = contentPadding,
-            reverseLayout = reverseLayout,
-        )
-    }
+    LazyVerticalGrid(
+        columns = columns,
+        modifier = modifier.scrollOnRelease(state, reverseLayout, userScrollEnabled),
+        state = state,
+        contentPadding = contentPadding,
+        reverseLayout = reverseLayout,
+        verticalArrangement = verticalArrangement,
+        horizontalArrangement = horizontalArrangement,
+        userScrollEnabled = userScrollEnabled,
+        content = content,
+    )
 }
 
 @Composable
@@ -66,24 +54,15 @@ fun FastScrollLazyVerticalStaggeredGrid(
     userScrollEnabled: Boolean = true,
     content: LazyStaggeredGridScope.() -> Unit,
 ) {
-    Box {
-        LazyVerticalStaggeredGrid(
-            columns = columns,
-            modifier = modifier,
-            state = state,
-            contentPadding = contentPadding,
-            reverseLayout = reverseLayout,
-            verticalItemSpacing = verticalItemSpacing,
-            horizontalArrangement = horizontalArrangement,
-            userScrollEnabled = userScrollEnabled,
-            content = content,
-        )
-        VerticalScrollbar(
-            adapter = rememberScrollbarAdapter(state),
-            isScrollInProgress = state.isScrollInProgress,
-            modifier = Modifier.align(Alignment.TopEnd),
-            contentPadding = contentPadding,
-            reverseLayout = reverseLayout,
-        )
-    }
+    LazyVerticalStaggeredGrid(
+        columns = columns,
+        modifier = modifier.scrollOnRelease(state, reverseLayout, userScrollEnabled),
+        state = state,
+        contentPadding = contentPadding,
+        reverseLayout = reverseLayout,
+        verticalItemSpacing = verticalItemSpacing,
+        horizontalArrangement = horizontalArrangement,
+        userScrollEnabled = userScrollEnabled,
+        content = content,
+    )
 }

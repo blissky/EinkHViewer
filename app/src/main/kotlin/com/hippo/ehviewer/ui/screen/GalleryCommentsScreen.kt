@@ -8,10 +8,9 @@ import android.text.style.ForegroundColorSpan
 import android.text.style.RelativeSizeSpan
 import android.text.style.StyleSpan
 import android.text.style.URLSpan
+import androidx.activity.compose.BackHandler
 import androidx.annotation.ColorInt
 import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.Crossfade
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,11 +25,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Reply
@@ -62,10 +58,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -75,10 +69,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
-import androidx.compose.ui.util.lerp
 import androidx.core.text.buildSpannedString
 import androidx.core.text.getSpans
 import androidx.core.text.inSpans
@@ -87,9 +79,8 @@ import com.ehviewer.core.database.model.Filter
 import com.ehviewer.core.database.model.FilterMode
 import com.ehviewer.core.i18n.R
 import com.ehviewer.core.model.GalleryComment
-import com.ehviewer.core.ui.util.animateFloatMergePredictiveBackAsState
+import com.ehviewer.core.ui.component.FastScrollLazyColumn
 import com.ehviewer.core.ui.util.snackBarPadding
-import com.ehviewer.core.util.isAtLeastP
 import com.ehviewer.core.util.launch
 import com.ehviewer.core.util.launchIO
 import com.ehviewer.core.util.logcat
@@ -119,7 +110,6 @@ import com.hippo.ehviewer.util.displayString
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
-import kotlin.math.roundToInt
 import moe.tarsin.coroutines.runSuspendCatching
 import moe.tarsin.navigate
 import moe.tarsin.snackbar
@@ -180,7 +170,7 @@ private val MinimumContentPaddingEditText = 88.dp
 fun AnimatedVisibilityScope.GalleryCommentsScreen(gid: Long, navigator: DestinationsNavigator) = Screen(navigator) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     var commenting by rememberSaveable { mutableStateOf(false) }
-    val animationProgress by animateFloatMergePredictiveBackAsState(enable = commenting) { commenting = false }
+    BackHandler(enabled = commenting) { commenting = false }
 
     val galleryDetail = remember { detailCache[gid]!! }
     val userCommentBackField = remember { mutableStateOf(TextFieldValue()) }
@@ -333,7 +323,7 @@ fun AnimatedVisibilityScope.GalleryCommentsScreen(gid: Long, navigator: Destinat
             val voteFailed = stringResource(R.string.vote_failed)
             val layoutDirection = LocalLayoutDirection.current
             val lazyListState = rememberLazyListState()
-            LazyColumn(
+            FastScrollLazyColumn(
                 modifier = Modifier.fillMaxSize().padding(horizontal = keylineMargin),
                 state = lazyListState,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -413,7 +403,7 @@ fun AnimatedVisibilityScope.GalleryCommentsScreen(gid: Long, navigator: Destinat
                                 it.substring(2).toLongOrNull()?.let { id ->
                                     val index = comments.comments.indexOfFirst { c -> c.id == id }
                                     if (index != -1) {
-                                        launch { lazyListState.animateScrollToItem(index) }
+                                        launch { lazyListState.scrollToItem(index) }
                                     }
                                 }
                             } else {
@@ -425,78 +415,62 @@ fun AnimatedVisibilityScope.GalleryCommentsScreen(gid: Long, navigator: Destinat
                 }
                 if (comments.hasMore) {
                     item {
-                        Crossfade(targetState = refreshing, modifier = Modifier.padding(keylineMargin), label = "refreshing") {
-                            Box(
-                                modifier = Modifier.fillMaxWidth().height(40.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                if (it) {
-                                    StaticLoading()
-                                } else {
-                                    TextButton(
-                                        onClick = {
-                                            launchIO {
-                                                refreshing = true
-                                                runSuspendCatching { refreshComment(true) }
-                                                refreshing = false
-                                            }
-                                        },
-                                        shapes = ButtonDefaults.shapes(),
-                                        modifier = Modifier.fillMaxWidth(),
-                                    ) {
-                                        Text(text = stringResource(id = R.string.click_more_comments))
-                                    }
+                        Box(
+                            modifier = Modifier.padding(keylineMargin).fillMaxWidth().height(40.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (refreshing) {
+                                StaticLoading()
+                            } else {
+                                TextButton(
+                                    onClick = {
+                                        launchIO {
+                                            refreshing = true
+                                            runSuspendCatching { refreshComment(true) }
+                                            refreshing = false
+                                        }
+                                    },
+                                    shapes = ButtonDefaults.shapes(),
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(text = stringResource(id = R.string.click_more_comments))
                                 }
                             }
                         }
                     }
                 }
             }
-            if (!isAtLeastP) {
-                // Workaround for crash when 0-sized TextField is focused
-                // https://issuetracker.google.com/440964236
-                Box(Modifier.size(1.dp).focusable())
-            }
-            Surface(
-                modifier = Modifier.align(Alignment.BottomCenter).layout { measurable, constraints ->
-                    val origin = measurable.measure(constraints)
-                    val width = lerp(origin.width, 0, animationProgress)
-                    val height = lerp(origin.height, 0, animationProgress)
-                    val placeable = measurable.measure(Constraints.fixed(width, height))
-                    layout(width, height) {
-                        placeable.placeRelative(0, 0)
-                    }
-                }.graphicsLayer {
-                    shape = RoundedCornerShape((animationProgress * 100).roundToInt())
-                    clip = true
-                }.height(IntrinsicSize.Min),
-                color = MaterialTheme.colorScheme.primaryContainer,
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().navigationBarsPadding().onGloballyPositioned { coordinates ->
-                        editTextMeasured = max(with(density) { coordinates.size.height.toDp() }, MinimumContentPaddingEditText)
-                    },
+            if (commenting) {
+                Surface(
+                    modifier = Modifier.align(Alignment.BottomCenter).height(IntrinsicSize.Min),
+                    color = MaterialTheme.colorScheme.primaryContainer,
                 ) {
-                    val color = MaterialTheme.colorScheme.onPrimaryContainer
-                    BasicTextField(
-                        value = userComment,
-                        onValueChange = { textFieldValue ->
-                            userComment = textFieldValue.updateSpan(userComment)
+                    Row(
+                        modifier = Modifier.fillMaxWidth().navigationBarsPadding().onGloballyPositioned { coordinates ->
+                            editTextMeasured = max(with(density) { coordinates.size.height.toDp() }, MinimumContentPaddingEditText)
                         },
-                        modifier = Modifier.weight(1f).padding(keylineMargin).addBBCodeTextContextMenuItems(userCommentBackField),
-                        textStyle = MaterialTheme.typography.bodyLarge.merge(color = color),
-                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                    )
-                    IconButton(
-                        onClick = { launchIO { sendComment() } },
-                        shapes = IconButtonDefaults.shapes(),
-                        modifier = Modifier.align(Alignment.CenterVertically).padding(16.dp),
                     ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Default.Send,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        val color = MaterialTheme.colorScheme.onPrimaryContainer
+                        BasicTextField(
+                            value = userComment,
+                            onValueChange = { textFieldValue ->
+                                userComment = textFieldValue.updateSpan(userComment)
+                            },
+                            modifier = Modifier.weight(1f).padding(keylineMargin).addBBCodeTextContextMenuItems(userCommentBackField),
+                            textStyle = MaterialTheme.typography.bodyLarge.merge(color = color),
+                            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                         )
+                        IconButton(
+                            onClick = { launchIO { sendComment() } },
+                            shapes = IconButtonDefaults.shapes(),
+                            modifier = Modifier.align(Alignment.CenterVertically).padding(16.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Default.Send,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            )
+                        }
                     }
                 }
             }

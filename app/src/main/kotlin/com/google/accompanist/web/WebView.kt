@@ -42,8 +42,10 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
+import com.ehviewer.core.ui.component.verticalDragOnRelease
 import com.google.accompanist.web.LoadingState.Finished
 import com.google.accompanist.web.LoadingState.Loading
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -214,6 +216,8 @@ fun WebView(
         factory = { context ->
             (factory?.invoke(context) ?: WebView(context)).apply {
                 onCreated(this)
+                isVerticalScrollBarEnabled = false
+                isHorizontalScrollBarEnabled = false
 
                 this.layoutParams = layoutParams
 
@@ -225,7 +229,9 @@ fun WebView(
                 webViewClient = client
             }.also { state.webView = it }
         },
-        modifier = modifier,
+        modifier = modifier.verticalDragOnRelease { distance ->
+            state.webView?.scrollBy(0, -distance.roundToInt())
+        },
         onRelease = {
             onDispose(it)
         },

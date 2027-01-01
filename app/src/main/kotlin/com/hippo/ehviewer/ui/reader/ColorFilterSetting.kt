@@ -3,7 +3,6 @@ package com.hippo.ehviewer.ui.reader
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Brightness5
 import androidx.compose.material3.Icon
@@ -22,11 +21,12 @@ import androidx.core.graphics.green
 import androidx.core.graphics.red
 import com.ehviewer.core.i18n.R
 import com.ehviewer.core.ui.component.RollingNumber
+import com.ehviewer.core.ui.component.verticalScrollOnRelease
 import com.hippo.ehviewer.Settings
 import com.hippo.ehviewer.asMutableState
 
 @Composable
-fun ColorFilterSetting() = Column(modifier = Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding()) {
+fun ColorFilterSetting() = Column(modifier = Modifier.verticalScrollOnRelease(rememberScrollState()).navigationBarsPadding()) {
     val customBrightness = Settings.customBrightness.asMutableState()
     SwitchChoice(
         title = stringResource(id = R.string.pref_custom_brightness),

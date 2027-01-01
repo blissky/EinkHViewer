@@ -17,12 +17,12 @@
 package androidx.compose.material3.fork
 
 import androidx.annotation.FloatRange
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.gestures.AnchoredDraggableDefaults
 import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.gestures.DraggableAnchors
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.anchoredHorizontalDraggable
-import androidx.compose.foundation.gestures.animateTo
 import androidx.compose.foundation.gestures.snapTo
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -35,7 +35,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import kotlinx.coroutines.CancellationException
 
 /**
  * State of the [SwipeToDismissBox] composable.
@@ -112,23 +111,10 @@ class SwipeToDismissBoxState(
         anchoredDraggableState.snapTo(targetValue)
     }
 
-    /**
-     * Reset the component to the default position with animation and suspend until it if fully
-     * reset or animation has been cancelled. This method will throw [CancellationException] if the
-     * animation is interrupted
-     *
-     * @return the reason the reset animation ended
-     */
-    suspend fun reset() = anchoredDraggableState.animateTo(targetValue = SwipeToDismissBoxValue.Settled)
+    suspend fun reset() = anchoredDraggableState.snapTo(targetValue = SwipeToDismissBoxValue.Settled)
 
-    /**
-     * Dismiss the component in the given [direction], with an animation and suspend. This method
-     * will throw [CancellationException] if the animation is interrupted
-     *
-     * @param direction The dismiss direction.
-     */
     suspend fun dismiss(direction: SwipeToDismissBoxValue) {
-        anchoredDraggableState.animateTo(targetValue = direction)
+        anchoredDraggableState.snapTo(targetValue = direction)
     }
 
     companion object {
@@ -195,6 +181,7 @@ fun SwipeToDismissBox(
             flingBehavior = AnchoredDraggableDefaults.flingBehavior(
                 state = state.anchoredDraggableState,
                 positionalThreshold = state.positionalThreshold,
+                animationSpec = snap(),
             ),
         ),
         propagateMinConstraints = true,

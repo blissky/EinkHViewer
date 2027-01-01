@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -23,6 +22,7 @@ import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.unit.dp
 import com.ehviewer.core.files.delete
 import com.ehviewer.core.i18n.R
+import com.ehviewer.core.ui.component.verticalScrollOnRelease
 import com.ehviewer.core.util.launch
 import com.ehviewer.core.util.withUIContext
 import com.hippo.ehviewer.BuildConfig
@@ -76,7 +76,7 @@ fun AnimatedVisibilityScope.AboutScreen(navigator: DestinationsNavigator) = Scre
             )
         },
     ) { paddingValues ->
-        Column(modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection).verticalScroll(rememberScrollState()).padding(paddingValues)) {
+        Column(modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection).verticalScrollOnRelease(rememberScrollState()).padding(paddingValues)) {
             Preference(
                 title = stringResource(id = R.string.settings_about_declaration),
                 summary = stringResource(id = R.string.settings_about_declaration_summary),
@@ -131,7 +131,7 @@ suspend fun showNewVersion(release: Release) {
         confirmText = R.string.download,
         title = R.string.new_version_available,
     ) {
-        Column(Modifier.verticalScroll(rememberScrollState())) {
+        Column(Modifier.verticalScrollOnRelease(rememberScrollState())) {
             Text(
                 text = release.version,
                 style = MaterialTheme.typography.headlineSmall,

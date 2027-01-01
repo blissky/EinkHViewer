@@ -1,9 +1,5 @@
 package com.hippo.ehviewer.ui.tools
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.VectorConverter
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.MutatorMutex
 import androidx.compose.foundation.gestures.draggable2D
 import androidx.compose.foundation.gestures.rememberDraggable2DState
 import androidx.compose.foundation.layout.BoxScope
@@ -19,33 +15,23 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.round
 import androidx.compose.ui.unit.toSize
-import androidx.compose.ui.util.lerp
 import com.ehviewer.core.util.unreachable
-import kotlinx.coroutines.launch
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
-
-fun lerp(start: IntOffset, stop: IntOffset, fraction: Float) = IntOffset(
-    lerp(start.x, stop.x, fraction),
-    lerp(start.y, stop.y, fraction),
-)
 
 object OffsetSerializer : KSerializer<Offset> {
     override val descriptor = PrimitiveSerialDescriptor("Offset", PrimitiveKind.LONG)
@@ -61,8 +47,6 @@ fun BoxScope.PausableAlertDialog(
     text: @Composable () -> Unit,
     idleIcon: ImageVector,
 ) {
-    val scope = rememberCoroutineScope()
-    val mutex = remember { MutatorMutex() }
     var showDialog by remember { mutableStateOf(true) }
     if (showDialog) {
         AlertDialog(
@@ -72,8 +56,8 @@ fun BoxScope.PausableAlertDialog(
             title = title,
             text = text,
         )
+        return
     }
-    val fraction by animateFloatAsState(if (showDialog) 0f else 1f)
     val (viewportW, viewportH) = LocalWindowInfo.current.containerSize.toSize()
     val density = LocalDensity.current
     val (buttonW, buttonH) = with(density) { IconButtonDefaults.smallContainerSize().toSize() }
@@ -86,8 +70,6 @@ fun BoxScope.PausableAlertDialog(
         bottom = (viewportH - buttonH) / 2 - safeContent.getBottom(density),
     )
 
-    // Disappear at screen center
-    val disappear = safe.center.round()
     var idle by rememberMutableStateInDataStore("DialogBubble", OffsetSerializer) { Offset.Zero }
     LaunchedEffect(Unit) {
         idle = idle.safeOffset(safe)
@@ -96,22 +78,9 @@ fun BoxScope.PausableAlertDialog(
     FilledTonalIconButton(
         onClick = { showDialog = true },
         shapes = IconButtonDefaults.shapes(),
-        modifier = Modifier.offset {
-            lerp(disappear, idle.round(), fraction)
-        }.graphicsLayer {
-            alpha = fraction
-        }.align(Alignment.Center).draggable2D(
+        modifier = Modifier.offset { idle.round() }.align(Alignment.Center).draggable2D(
             state = state,
-            onDragStopped = { v ->
-                val target = idle.safeOffset(safe)
-                scope.launch {
-                    mutex.mutate {
-                        Animatable(idle, Offset.VectorConverter).animateTo(target, initialVelocity = Offset(v.x, v.y)) {
-                            idle = value
-                        }
-                    }
-                }
-            },
+            onDragStopped = { idle = idle.safeOffset(safe) },
         ),
     ) {
         Icon(imageVector = idleIcon, contentDescription = null)

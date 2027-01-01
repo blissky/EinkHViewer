@@ -1,13 +1,11 @@
 package com.hippo.ehviewer.ui.reader
 
-import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,13 +15,14 @@ import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.ehviewer.core.i18n.R
+import com.ehviewer.core.ui.component.verticalScrollOnRelease
 import com.hippo.ehviewer.Settings
 import com.hippo.ehviewer.asMutableState
 import eu.kanade.tachiyomi.ui.reader.setting.OrientationType
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingModeType
 
 @Composable
-fun ReaderModeSetting(isWebtoon: Boolean) = Column(modifier = Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding()) {
+fun ReaderModeSetting(isWebtoon: Boolean) = Column(modifier = Modifier.verticalScrollOnRelease(rememberScrollState()).navigationBarsPadding()) {
     SpinnerChoice(
         title = stringResource(id = R.string.pref_category_reading_mode),
         entries = stringArrayResource(id = com.hippo.ehviewer.R.array.viewers_selector),
@@ -37,12 +36,10 @@ fun ReaderModeSetting(isWebtoon: Boolean) = Column(modifier = Modifier.verticalS
         field = Settings.orientationMode.asMutableState(),
     )
     Spacer(modifier = Modifier.size(16.dp))
-    Crossfade(targetState = isWebtoon, label = "Setting") { webtoon ->
-        if (webtoon) {
-            WebtoonSetting()
-        } else {
-            PagerSetting()
-        }
+    if (isWebtoon) {
+        WebtoonSetting()
+    } else {
+        PagerSetting()
     }
 }
 

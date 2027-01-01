@@ -1,6 +1,5 @@
 package com.hippo.ehviewer.ui.settings
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -8,7 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material3.Icon
@@ -30,6 +28,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.fromHtml
 import com.ehviewer.core.i18n.R
 import com.ehviewer.core.network.EhCookieStore
+import com.ehviewer.core.ui.component.verticalScrollOnRelease
 import com.ehviewer.core.util.isAtLeastT
 import com.ehviewer.core.util.launch
 import com.hippo.ehviewer.Settings
@@ -72,7 +71,7 @@ fun AnimatedVisibilityScope.EhScreen(navigator: DestinationsNavigator) = Screen(
         Column(
             modifier = Modifier
                 .nestedScroll(scrollBehavior.nestedScrollConnection)
-                .verticalScroll(rememberScrollState())
+                .verticalScrollOnRelease(rememberScrollState())
                 .padding(paddingValues),
         ) {
             if (hasSignedIn) {
@@ -182,7 +181,7 @@ fun AnimatedVisibilityScope.EhScreen(navigator: DestinationsNavigator) = Screen(
                 entryValueRes = com.hippo.ehviewer.R.array.list_mode_entry_values,
                 state = listMode,
             )
-            AnimatedVisibility(visible = listMode.value == 0) {
+            if (listMode.value == 0) {
                 Column {
                     IntSliderPreference(
                         maxValue = 60,
@@ -225,7 +224,7 @@ fun AnimatedVisibilityScope.EhScreen(navigator: DestinationsNavigator) = Screen(
                 summary = stringResource(id = R.string.settings_eh_show_gallery_comments_summary),
                 state = showComments,
             )
-            AnimatedVisibility(visible = showComments.value) {
+            if (showComments.value) {
                 IntSliderPreference(
                     maxValue = 100,
                     minValue = -101,
@@ -264,7 +263,7 @@ fun AnimatedVisibilityScope.EhScreen(navigator: DestinationsNavigator) = Screen(
                     title = stringResource(id = R.string.settings_eh_request_news),
                     state = reqNews,
                 )
-                AnimatedVisibility(visible = reqNews.value) {
+                if (reqNews.value) {
                     val pickerTitle = stringResource(id = R.string.settings_eh_request_news_timepicker)
                     Preference(title = pickerTitle) {
                         launch {

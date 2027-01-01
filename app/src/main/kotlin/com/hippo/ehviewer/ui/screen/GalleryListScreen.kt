@@ -70,20 +70,18 @@ import arrow.core.raise.ensure
 import arrow.core.raise.ensureNotNull
 import com.ehviewer.core.database.model.QuickSearch
 import com.ehviewer.core.i18n.R
-import com.ehviewer.core.ui.component.FAB_ANIMATE_TIME
 import com.ehviewer.core.ui.component.FabLayout
 import com.ehviewer.core.ui.component.FastScrollLazyColumn
 import com.ehviewer.core.ui.component.LocalSideSheetState
 import com.ehviewer.core.ui.component.ProvideSideSheetContent
+import com.ehviewer.core.ui.component.ReorderHandle
 import com.ehviewer.core.ui.icons.EhIcons
 import com.ehviewer.core.ui.icons.filled.GoTo
 import com.ehviewer.core.ui.util.Await
 import com.ehviewer.core.ui.util.HapticFeedbackType
-import com.ehviewer.core.ui.util.asyncState
 import com.ehviewer.core.ui.util.rememberHapticFeedback
 import com.ehviewer.core.util.launch
 import com.ehviewer.core.util.launchIO
-import com.ehviewer.core.util.onEachLatest
 import com.ehviewer.core.util.withUIContext
 import com.hippo.ehviewer.EhDB
 import com.hippo.ehviewer.Settings
@@ -122,7 +120,6 @@ import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import com.ramcosta.composedestinations.spec.Direction
-import kotlin.math.roundToInt
 import kotlin.random.Random
 import kotlinx.coroutines.delay
 import moe.tarsin.navigate
@@ -316,9 +313,11 @@ fun AnimatedVisibilityScope.GalleryListScreen(
                     hapticFeedback.performHapticFeedback(HapticFeedbackType.MOVE)
                 }
                 var fromIndex by remember { mutableIntStateOf(-1) }
+                val handle = remember { ReorderHandle() }
                 FastScrollLazyColumn(
                     modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp),
                     state = quickSearchListState,
+                    userScrollEnabled = !handle.pressed,
                     contentPadding = WindowInsets.systemBars.only(WindowInsetsSides.Bottom).asPaddingValues(),
                 ) {
                     itemsIndexed(quickSearchList, key = { _, item -> item.id!! }) { itemIndex, item ->
@@ -378,7 +377,7 @@ fun AnimatedVisibilityScope.GalleryListScreen(
                                         IconButton(
                                             onClick = {},
                                             shapes = IconButtonDefaults.shapes(),
-                                            modifier = Modifier.draggableHandle(
+                                            modifier = handle.modifier.draggableHandle(
                                                 onDragStarted = {
                                                     hapticFeedback.performHapticFeedback(HapticFeedbackType.START)
                                                     fromIndex = index
@@ -500,9 +499,9 @@ fun AnimatedVisibilityScope.GalleryListScreen(
         val height by collectListThumbSizeAsState()
         val showPages by Settings.showGalleryPages.collectAsState()
         val showProgress by Settings.showReadingProgress.collectAsState()
-        val searchBarConnection = remember {
+        val topPaddingPx = with(density) { contentPadding.calculateTopPadding().roundToPx() }
+        val searchBarConnection = remember(topPaddingPx) {
             val slop = ViewConfiguration.get(contextOf<Context>()).scaledTouchSlop
-            val topPaddingPx = with(density) { contentPadding.calculateTopPadding().roundToPx() }
             object : NestedScrollConnection {
                 override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
                     val dy = -consumed.y
@@ -511,7 +510,7 @@ fun AnimatedVisibilityScope.GalleryListScreen(
                     } else if (dy <= -slop / 2) {
                         fabHidden = false
                     }
-                    searchBarOffsetY = (searchBarOffsetY - dy).roundToInt().coerceIn(-topPaddingPx, 0)
+                    if (dy != 0f) searchBarOffsetY = if (dy > 0f) -topPaddingPx else 0
                     return Offset.Zero // We never consume it
                 }
             }
@@ -555,17 +554,8 @@ fun AnimatedVisibilityScope.GalleryListScreen(
     val invalidNum = stringResource(R.string.error_invalid_number)
     val outOfRange = stringResource(R.string.error_out_of_range)
 
-    val hideFab by asyncState(
-        produce = { fabHidden },
-        transform = {
-            onEachLatest { hide ->
-                if (!hide) delay(FAB_ANIMATE_TIME.toLong())
-            }
-        },
-    )
-
     FabLayout(
-        hidden = hideFab,
+        hidden = fabHidden,
         expanded = fabExpanded,
         onExpandChanged = { fabExpanded = it },
         autoCancel = true,

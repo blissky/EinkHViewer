@@ -1,9 +1,10 @@
 package com.hippo.ehviewer.ui.theme
 
 import androidx.compose.animation.core.snap
+import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.scrollbar.LocalScrollbarStyle
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.darkColorScheme
@@ -11,7 +12,6 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
-import com.ehviewer.core.ui.component.scrollbarStyle
 
 @Composable
 fun EhTheme(useDarkTheme: Boolean, content: @Composable () -> Unit) {
@@ -54,10 +54,10 @@ fun EhTheme(useDarkTheme: Boolean, content: @Composable () -> Unit) {
         inversePrimary = paper,
     )
     MaterialTheme(colorScheme = colors, motionScheme = CustomMotionScheme) {
-        val scrollbarStyle = scrollbarStyle(color = MaterialTheme.colorScheme.primary)
         CompositionLocalProvider(
+            LocalOverscrollFactory provides null,
+            LocalRippleConfiguration provides null,
             LocalContentColor provides MaterialTheme.colorScheme.onBackground,
-            LocalScrollbarStyle provides scrollbarStyle,
             content = content,
         )
     }

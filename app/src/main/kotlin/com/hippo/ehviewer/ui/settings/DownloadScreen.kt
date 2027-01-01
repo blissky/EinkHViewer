@@ -13,10 +13,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Scaffold
@@ -47,6 +45,8 @@ import com.ehviewer.core.files.toUri
 import com.ehviewer.core.i18n.R
 import com.ehviewer.core.model.BaseGalleryInfo
 import com.ehviewer.core.model.GalleryInfo
+import com.ehviewer.core.ui.component.FastScrollLazyColumn
+import com.ehviewer.core.ui.component.verticalScrollOnRelease
 import com.ehviewer.core.util.isAtLeastQ
 import com.ehviewer.core.util.launch
 import com.ehviewer.core.util.launchIO
@@ -108,7 +108,7 @@ fun AnimatedVisibilityScope.DownloadScreen(navigator: DestinationsNavigator) = S
             )
         },
     ) { paddingValues ->
-        Column(modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection).verticalScroll(rememberScrollState()).padding(paddingValues)) {
+        Column(modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection).verticalScrollOnRelease(rememberScrollState()).padding(paddingValues)) {
             var downloadLocationState by remember { mutableStateOf(runCatching { downloadLocation }.getOrNull()) }
             val cannotGetDownloadLocation = stringResource(id = R.string.settings_download_cant_get_download_location)
             suspend fun saveLocation(path: Path?) {
@@ -348,7 +348,7 @@ fun AnimatedVisibilityScope.DownloadScreen(navigator: DestinationsNavigator) = S
                         confirmText = R.string.delete,
                         title = R.string.settings_download_clean_redundancy,
                     ) {
-                        LazyColumn {
+                        FastScrollLazyColumn {
                             items(list) {
                                 Text(it.name, modifier = Modifier.padding(vertical = 8.dp))
                             }
