@@ -43,6 +43,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.dimensionResource
@@ -224,6 +225,7 @@ fun AnimatedVisibilityScope.SignInScreen(navigator: DestinationsNavigator) = Scr
                 ) {
                     Image(
                         painter = painterResource(id = com.hippo.ehviewer.R.drawable.ic_launcher_foreground),
+                        colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface),
                         contentDescription = null,
                         modifier = Modifier.padding(dimensionResource(id = com.hippo.ehviewer.R.dimen.keyline_margin)),
                     )
@@ -304,6 +306,7 @@ fun AnimatedVisibilityScope.SignInScreen(navigator: DestinationsNavigator) = Scr
                     ) {
                         Image(
                             painter = painterResource(id = com.hippo.ehviewer.R.drawable.ic_launcher_foreground),
+                            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface),
                             contentDescription = null,
                             alignment = Alignment.Center,
                             modifier = Modifier.padding(dimensionResource(id = com.hippo.ehviewer.R.dimen.keyline_margin)),

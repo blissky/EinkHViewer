@@ -57,7 +57,7 @@ fun WebtoonViewer(
             scope.launch {
                 if (delta > 0) lazyListState.scrollDown() else lazyListState.scrollUp()
             }
-        }.zoomable(
+        }.pinchOnRelease(zoomableState).zoomable(
             state = zoomableState,
             onClick = { offset ->
                 scope.launch {

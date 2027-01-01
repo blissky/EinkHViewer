@@ -7,9 +7,38 @@ import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class PageTurnTest {
+    @Test
+    fun pinchCommitsOnlyAfterLastFingerLifts() {
+        val pinch = ReleasePinch(initialSpan = 100f, touchSlop = 8f)
+        assertNull(pinch.update(2, 140f))
+        assertNull(pinch.update(2, 200f))
+        assertNull(pinch.update(1))
+        assertEquals(2f, pinch.update(0))
+    }
+
+    @Test
+    fun pinchUsesFinalSpanAndIgnoresJitter() {
+        val pinch = ReleasePinch(100f, 8f)
+        assertNull(pinch.update(2, 180f))
+        assertNull(pinch.update(2, 50f))
+        assertEquals(0.5f, pinch.update(0))
+        val jitter = ReleasePinch(100f, 8f)
+        assertNull(jitter.update(2, 104f))
+        assertNull(jitter.update(0))
+    }
+
+    @Test
+    fun extraFingerCancelsPinch() {
+        val pinch = ReleasePinch(100f, 8f)
+        assertNull(pinch.update(2, 200f))
+        assertNull(pinch.update(3))
+        assertNull(pinch.update(0))
+    }
+
     @Test
     fun keepsCurrentPageUntilTargetIsReady() = runBlocking {
         val ready = CompletableDeferred<Unit>()

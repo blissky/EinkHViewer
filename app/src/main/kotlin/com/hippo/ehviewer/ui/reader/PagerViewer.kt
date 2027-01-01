@@ -44,6 +44,7 @@ import eu.kanade.tachiyomi.ui.reader.viewer.ViewerNavigation.NavigationRegion
 import eu.kanade.tachiyomi.ui.reader.viewer.getAction
 import kotlin.contracts.contract
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import me.saket.telephoto.zoomable.OverzoomEffect
@@ -244,13 +245,46 @@ private fun PageContainer(
             modifier = Modifier.pointerInput(onTap) {
                 detectTapGestures(onLongPress = onLongClick, onTap = onTap.partially1(null))
             },
-            contentModifier = Modifier.zoomable(
+            contentModifier = Modifier.pinchOnRelease(zoomableState).zoomable(
                 state = zoomableState,
                 onClick = onTap.partially1(zoomableState),
                 onLongClick = onLongClick,
                 onDoubleClick = DoubleTapZoom,
             ),
         )
+    }
+}
+
+internal fun Modifier.pinchOnRelease(zoom: ZoomableState) = pointerInput(zoom) {
+    coroutineScope {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            var pinch: ReleasePinch? = null
+            var focus = Offset.Zero
+            do {
+                val changes = awaitPointerEvent(PointerEventPass.Initial).changes
+                if (changes.any { it.isConsumed }) return@awaitEachGesture
+                val fingers = changes.count { it.pressed }
+                if (fingers >= 2 || pinch != null) {
+                    changes.forEach { it.consume() }
+                    val span = if (fingers == 2) {
+                        val first = changes.first { it.pressed }.position
+                        val second = changes.last { it.pressed }.position
+                        (second - first).getDistance().also {
+                            if (pinch == null) {
+                                focus = (first + second) / 2f
+                                pinch = ReleasePinch(it, viewConfiguration.touchSlop)
+                            }
+                        }
+                    } else {
+                        0f
+                    }
+                    pinch?.update(fingers, span)?.let { factor ->
+                        launch { zoom.zoomBy(factor, centroid = focus, animationSpec = snap()) }
+                    }
+                }
+            } while (fingers > 0)
+        }
     }
 }
 

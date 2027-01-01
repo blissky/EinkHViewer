@@ -5,6 +5,22 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
+internal class ReleasePinch(private val initialSpan: Float, private val touchSlop: Float) {
+    private var lastSpan = initialSpan
+    private var ended = false
+
+    fun update(fingers: Int, span: Float = 0f): Float? {
+        if (ended) return null
+        when (fingers) {
+            2 -> lastSpan = span
+            1 -> return null
+            else -> ended = true
+        }
+        if (fingers != 0 || initialSpan <= 0f || lastSpan <= 0f || abs(lastSpan - initialSpan) <= touchSlop) return null
+        return lastSpan / initialSpan
+    }
+}
+
 internal class PageTurns(
     private val scope: CoroutineScope,
     private val pageCount: Int,
